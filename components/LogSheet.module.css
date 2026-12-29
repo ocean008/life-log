@@ -1,0 +1,51 @@
+.deleteActions {
+  margin-bottom: 0;
+}
+
+.shortNote {
+  min-height: 72px;
+}
+
+.deleteButton {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 50px;
+  text-align: left;
+}
+
+.destructive {
+  color: light-dark(#b42318, #ff8178);
+}
+
+.confirm {
+  padding-block: 13px 3px;
+}
+
+.confirm h3 {
+  font-size: 16px;
+}
+
+.confirm p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.confirmButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+
+.confirmButtons button {
+  min-height: 44px;
+}
+
+.confirmButtons button:first-child {
+  color: var(--blue);
+}

@@ -10,6 +10,10 @@ Life Log is designed for one person on trusted devices. The public repository co
 | Browser profile | Cached records, pending edits and unsynced photos in IndexedDB, preferences and cached app files | Use a locked device and a private user account. |
 | Downloads and backup media | Journal text, financial data, workouts and images | Use encrypted storage and check what you share. |
 
+Day ratings and pending rating edits also use browser local storage. Clearing a rating removes it from active views. Server operation history and earlier snapshots can retain prior values.
+
+[Optional search](search.md) creates a local index from text and photos. Protect it like the journal itself. Model setup downloads public files. Queries use local processing, and the app can search cached records without the model worker.
+
 ## Who can read the log?
 
 Local mode relies on the security of your computer. It has no separate account password. Any process with access to your local service or data can potentially read the journal. The app does not provide end-to-end encryption. Keep port 3210 off the LAN and public internet. Use the [private access guide](self-hosting.md) for remote devices.

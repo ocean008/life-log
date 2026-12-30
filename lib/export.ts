@@ -1,3 +1,4 @@
+import {listRatings} from './day-store';
 import {zipSync,strToU8} from 'fflate';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
@@ -16,6 +17,8 @@ export function filtered(scope:string,from:string,to:string){
 export function exportZip(){
  const entries=listEntries();
  const files:Record<string,Uint8Array>={'entries.json':strToU8(JSON.stringify(entries)),'workouts.json':strToU8('['+db().prepare('SELECT doc FROM hevy').all().map(r=>r.doc).join(',')+']')};
+ const ratings=listRatings(undefined,undefined,true);
+ if(ratings.length)files['ratings.json']=strToU8(JSON.stringify(ratings));
  for(const e of entries)if(e.photo&&photoName(e.photo))files['photos/'+e.photo]=readFileSync(join(photos,e.photo));
  for(const row of db().prepare('SELECT * FROM migrations').all()){
   const report=JSON.parse(String(row.report));

@@ -1,0 +1,33 @@
+[data-rating=good]{--tone:#23834c;--wash:#d5f3df}
+[data-rating=mid]{--tone:#95630b;--wash:#ffedab}
+[data-rating=below_average]{--tone:#c2383e;--wash:#ffdad8}
+[data-rating=memorable]{--tone:#8051ba;--wash:#eaddff}
+[data-mode=dark] [data-rating=good]{--tone:#70dca0;--wash:#16462e}
+[data-mode=dark] [data-rating=mid]{--tone:#ffdb60;--wash:#55431b}
+[data-mode=dark] [data-rating=below_average]{--tone:#ff918c;--wash:#622b32}
+[data-mode=dark] [data-rating=memorable]{--tone:#d0afff;--wash:#493463}
+.day-ratings{margin:12px 0 18px}
+.rating-options,.rating-counts{display:grid;grid-template-columns:1fr .84fr 1.38fr 1.28fr;gap:5px}
+.rating-options button,.rating-counts span{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;text-align:center;min-width:0;font-size:12px;line-height:1.2;color:var(--ink)}
+.rating-options button{padding:6px 2px;min-height:48px;border-radius:13px;background:var(--wash);font-weight:600}
+.rating-options button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tone)}
+.rating-options i,.rating-counts i{display:grid;place-items:center;border-radius:50%;background:var(--tone);height:15px;width:15px;color:var(--paper)}
+.rating-counts{margin-top:10px}
+.rating-counts i{width:8px;height:8px}
+.rating-counts span{font-size:11px;gap:3px}
+.day-ratings small{display:block;color:var(--muted);margin-top:6px}
+.rating-conflict{display:grid;padding:10px;background:var(--soft);border-radius:12px;margin-top:10px}
+.rating-conflict button{color:var(--blue);min-height:44px}
+#calendar .lc-cell .lc-day[data-rating]{color:var(--ink)}
+#calendar .lc-cell .lc-day[data-rating]::before{background:var(--wash)}
+#calendar .lc-cell[aria-selected=true] .lc-day[data-rating]::before{box-shadow:inset 0 0 0 2px var(--tone)}
+#calendar .lc-day[data-rating] .lc-dot{background:var(--ink)}
+#calendar .lc-day[aria-disabled=true]{opacity:.42}
+@media(max-width:540px){.rating-options button{flex-direction:column;font-size:11px}.rating-counts span{flex-direction:column}}
+
+@media (prefers-color-scheme:dark){
+:root:not([data-mode=light]) [data-rating=good]{--tone:#70dca0;--wash:#16462e}
+:root:not([data-mode=light]) [data-rating=mid]{--tone:#ffdb60;--wash:#55431b}
+:root:not([data-mode=light]) [data-rating=below_average]{--tone:#ff918c;--wash:#622b32}
+:root:not([data-mode=light]) [data-rating=memorable]{--tone:#d0afff;--wash:#493463}
+}

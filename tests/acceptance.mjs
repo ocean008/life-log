@@ -1,3 +1,4 @@
+import { testRatings } from './ratings.mjs';
 // Run after npm run build: node tests/acceptance.mjs [chromium|webkit]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -519,6 +520,7 @@ async function acceptance(engine, image, cameraImage) {
       return false;
     }), false, 'service-worker Cache Storage must exclude private API responses');
     await exerciseQuickLog(page, image, cameraImage, mobile);
+    await testRatings(browser, upstream, engine, past);
     assert.deepEqual(pageErrors, []);
     console.log(`${engine}: all four quick logs, balances, daily kcal, backdating, separate recap/photo, both photo inputs, displayed/stored JPEG size (${jpeg.length} bytes), settings, filtered journal download, Calendar, offline reopen, preserved capture time, and one saved entry after retry.`);
   } finally {

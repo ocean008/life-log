@@ -345,8 +345,12 @@ try {
   assert.equal(records.get(entryId).text, "Fictional January recap edited edited edited edited");
   assert.deepEqual(changeAttempts.slice(-2).map(({ baseRevision }) => baseRevision), [5, 6]);
 
-  records.set(entryId, { ...records.get(entryId), text: "Prefer the server", revision: 8 });
+  // Queue the second edit before the next server snapshot can reveal the change.
+  await setOffline(true);
   await original().getByRole("button", { name: "Edit" }).click();
+  await page.getByText("Fictional January recap edited edited edited edited edited", { exact: true }).waitFor();
+  records.set(entryId, { ...records.get(entryId), text: "Prefer the server", revision: 8 });
+  await setOffline(false);
   await page.getByText("Server: Prefer the server").waitFor();
   await page.getByRole("button", { name: "Use server" }).click();
   await page.getByText("Prefer the server", { exact: true }).waitFor();

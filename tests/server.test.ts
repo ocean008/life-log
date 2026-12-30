@@ -518,3 +518,56 @@ test('cover selection and detached photos stay consistent across retries', async
   assert.equal(trashed.photo, second.photo);
   assert.ok(trashed.deletedAt);
 });
+test('search checks owner, bounds, content and same-ID workout replacement',async()=>{
+ const params=Promise.resolve({path:['search']});
+ const denied=await apiRoute.POST(new Request('https://fixture.invalid/api/search',{method:'POST',headers:{host:'fixture.invalid'}}),{params});
+ assert.equal(denied.status,403);
+ for(const body of [{query:' '},{query:'a'.repeat(257)},{query:'gym',mode:'trash'},{query:'gym',filters:{min:'0'}},{query:'gym',cursor:-1}]){
+  assert.equal((await request('search',body)).status,400);
+ }
+ const id=randomUUID(),date='2025-01-13';
+ const workout={id,date,kind:'workout',text:'marble gym',revision:1,source:{file:'hidden',cells:['secret']}};
+ store.db().prepare('insert into entries(id,day,kind,doc,fingerprint) values(?,?,?,?,?)').run(id,date,'workout',JSON.stringify(workout),'unchanged');
+ const search=async(query:string)=>(await (await request('search',{query})).json()).exact;
+ const first=(await search('marble'))[0];
+ assert.equal(first.id,id);
+ assert.ok(!JSON.stringify(first).includes('secret'));
+ store.db().prepare('update entries set doc=? where id=?').run(JSON.stringify({...workout,text:'marble rowing'}),id);
+ assert.notEqual((await search('marble'))[0].fingerprint,first.fingerprint);
+ assert.equal((await search('marble gym')).length,0);
+});
+
+test('day ratings are independent, guarded, recoverable and filterable',async()=>{
+ const day='2023-02-01',other='2023-02-02';
+ const set=(baseRevision:number,rating:string|null)=>({day,baseRevision,rating,opId:randomUUID()});
+ const first=set(0,'good');
+ const denied=await apiRoute.POST(new Request('https://fiction.invalid/api/ratings',{method:'POST',headers:{host:'fiction.invalid'}}),{params:Promise.resolve({path:['ratings']})});
+ assert.equal(denied.status,403);
+ for(const bad of [set(0,'blue'),{...first,day:'9999-01-01'},{...first,day:'2023-02-29'}])assert.equal((await request('ratings',bad)).status,400);
+ const post=async (body:object)=>request('ratings',body);
+ assert.equal((await (await post(first)).json()).current.revision,1);
+ assert.equal((await (await post(first)).json()).current.revision,1);
+ assert.equal((await post(set(0,'mid'))).status,409);
+ const find=async(rating:string,mode:string,query='')=>(await (await request('search',{query,mode,filters:{rating,from:day,to:other}})).json()).exact;
+ for(const mode of ['days','entries']){
+  assert.equal((await find('good',mode))[0].type,'rating');
+  assert.equal((await find('unrated',mode)).length,0);
+ }
+ await store.capture({date:other,id:randomUUID(),kind:'meal',text:'Pepper stew'});
+ assert.equal((await find('unrated','days','pepper'))[0].date,other);
+ assert.equal((await find('good','entries','pepper')).length,0);
+ const zip=unzipSync(exportApi.exportZip());
+ assert.equal(JSON.parse(strFromU8(zip['ratings.json']))[0].rating,'good');
+ assert.equal((await (await request('export?scope=journal&from='+day+'&to='+day)).json()).ratings.length,1);
+ assert.equal((await (await request('export?scope=money')).json()).ratings,undefined);
+ const clear=await (await post(set(1,null))).json();
+ assert.equal(clear.current.revision,2);
+ assert.equal(clear.current.rating,null);
+ assert.equal((await post(set(1,'mid'))).status,409);
+ const id=await backups.snapshot();
+ const target=join(testHome,'rating-restore');
+ backups.restore(join(backups.snapshots,id),target);
+ const d=new DatabaseSync(join(target,'life.sqlite'),{readOnly:true});
+ const restored=d.prepare('select rating,revision from day_ratings where day=?').get(day);
+ assert.equal(restored?.rating,null);assert.equal(restored?.revision,2);d.close();
+});

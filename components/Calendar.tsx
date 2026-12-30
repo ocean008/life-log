@@ -1,8 +1,11 @@
 'use client';
 
-import { ChevronDown, ChevronLeft, ChevronRight, Images, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Images, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import {Counts} from './DayRatings';
+import {labels,type Ratings} from '@/lib/rating';
+import ArchiveSearch from './ArchiveSearch';
 import type { Entry } from '@/lib/types';
 import { calendarDate, dateLabel, fullDate, isoDate, utcDate } from './log-dates';
 
@@ -14,15 +17,10 @@ const monthNames = Array.from({ length: 12 }, (_, index) =>
 const weekDay = (date: Date) => (date.getUTCDay() + 6) % 7;
 const monthOf = (date: string) => date.slice(0, 7);
 
-function searchText(entry: Entry) {
-  return [
-    entry.text, entry.kind, entry.meal, entry.category, entry.direction, entry.currency,
-    entry.amount, entry.kcal, entry.kg, entry.photo || entry.photoData ? 'photo' : undefined,
-    entry.source?.file, entry.source?.sheet, entry.source?.cells.join(' '),
-  ].filter((value) => value !== undefined).join(' ');
-}
-
 interface CalendarProps {
+  ratings:Ratings;
+  online:boolean;
+  onPhoto:(entry:Entry)=>void;
   today: string;
   selected: string;
   records: ReadonlyMap<string, Entry[]>;
@@ -30,18 +28,16 @@ interface CalendarProps {
   onSelect: (date: string) => void;
 }
 
-export default function Calendar({ today, selected, records, onSelect, onPhotos }: CalendarProps) {
+export default function Calendar({ ratings,online,onPhoto,today, selected, records, onSelect, onPhotos }: CalendarProps) {
   const [visibleMonth, setVisibleMonth] = useState(monthOf(selected));
   const [focusDate, setFocusDate] = useState(selected);
   const [popover, setPopover] = useState<'picker' | 'search' | null>(null);
   const [pickerYear, setPickerYear] = useState(Number(selected.slice(0, 4)));
-  const [query, setQuery] = useState('');
+  const [back,setBack]=useState(false);
   const [focusRequest, setFocusRequest] = useState<string | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const monthButton = useRef<HTMLButtonElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const searchResults = useRef<HTMLDivElement>(null);
   const yearInput = useRef<HTMLSelectElement>(null);
   const visible = calendarDate(`${visibleMonth}-01`);
   const year = visible.getUTCFullYear();
@@ -51,28 +47,12 @@ export default function Calendar({ today, selected, records, onSelect, onPhotos 
   const end = utcDate(year, month + 1, 0).getUTCDate();
   const weeks = Math.ceil((start + end) / 7);
   const dates = useMemo(() => Array.from(records.keys()).sort().reverse(), [records]);
-  const searchable = useMemo(() => dates.map((date) => {
-    const entries = records.get(date) ?? [];
-    const descriptions = entries.map(searchText);
-    return {
-      date, entries, descriptions,
-      haystack: `${date} ${dateLabel(date, fullDate)} ${descriptions.join(' ')}`.toLowerCase(),
-    };
-  }), [dates, records]);
   const earliest = Math.min(yearsFrom, year, Number(dates.at(-1)?.slice(0, 4) ?? yearsFrom));
   const latest = Math.max(year, Number(today.slice(0, 4)), Number(dates[0]?.slice(0, 4) ?? yearsFrom));
   const recent = dates.flatMap((date) => {
     const recap = records.get(date)?.find((entry) => entry.kind === 'recap' && entry.text);
     return recap ? [{ date, text: recap.text }] : [];
   }).slice(0, 4);
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const results = terms.length ? searchable.flatMap(({ date, entries, descriptions, haystack }) => {
-    if (!terms.every((term) => haystack.includes(term))) return [];
-    const index = descriptions.findIndex((text) => terms.some((term) => text.toLowerCase().includes(term)));
-    const snippet = index >= 0 ? entries[index].text ?? descriptions[index] : entries[0]?.text;
-    return [{ date, snippet }];
-  }) : [];
-
   useEffect(() => {
     setVisibleMonth(monthOf(selected));
     setFocusDate(selected);
@@ -89,7 +69,6 @@ export default function Calendar({ today, selected, records, onSelect, onPhotos 
 
   useEffect(() => {
     if (popover === 'picker') yearInput.current?.focus();
-    if (popover === 'search') searchInput.current?.focus();
   }, [popover]);
 
   function focusOn(date: string) {
@@ -99,6 +78,7 @@ export default function Calendar({ today, selected, records, onSelect, onPhotos 
   }
 
   function select(date: string, focus = true) {
+    if(date>today)return;
     onSelect(date);
     setVisibleMonth(monthOf(date));
     setFocusDate(date);
@@ -205,14 +185,15 @@ export default function Calendar({ today, selected, records, onSelect, onPhotos 
                   if (day < 1 || day > end) return <div className="lc-cell" role="gridcell" key={column} />;
                   const iso = isoDate(utcDate(year, month, day));
                   const recorded = records.has(iso);
+                  const rating=ratings[iso]?.rating;
                   return (
                     <div className="lc-cell" role="gridcell" aria-selected={iso === selected} key={column}>
                       <button
                         type="button"
                         className="lc-day"
-                        data-date={iso}
+                        aria-disabled={iso>today} data-date={iso} data-rating={rating??undefined}
                         tabIndex={focusDate === iso ? 0 : -1}
-                        aria-label={`${dateLabel(iso, fullDate)}${recorded ? ', recorded' : ''}`}
+                        aria-label={`${dateLabel(iso, fullDate)}${recorded ? ', recorded' : ''}${rating?', '+labels[rating]:''}`}
                         aria-current={iso === today ? 'date' : undefined}
                         onKeyDown={(event) => handleDayKey(event, iso)}
                         onClick={() => select(iso)}
@@ -247,38 +228,18 @@ export default function Calendar({ today, selected, records, onSelect, onPhotos 
             >{name}</button>)}
           </div>
         </div>
-        <div id="calendar-search" className="lc-popover lc-search" role="dialog"
-          aria-label="Search calendar" hidden={popover !== 'search'}>
-          <div className="lc-search-bar">
-            <input
-              type="search"
-              className="lc-query"
-              ref={searchInput}
-              aria-label="Search records"
-              placeholder="Search records"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown' && results.length) {
-                  event.preventDefault();
-                  searchResults.current?.querySelector('button')?.focus();
-                }
-              }}
-            />
-            <button className="lc-close lc-icon" type="button" aria-label="Close search" onClick={closePopover}><X size={22} aria-hidden="true" /></button>
-          </div>
-          <div className="lc-results" ref={searchResults} aria-live="polite">
-            {terms.length > 0 && results.length === 0 && <p>No matching dates</p>}
-            {results.map(({ date, snippet }) => <button
-              type="button" className="lc-result" key={date}
-              onClick={() => { setPopover(null); select(date); }}
-            >
-              {dateLabel(date, fullDate)}
-              {snippet && <span className="lc-snippet">{snippet}</span>}
-            </button>)}
-          </div>
-        </div>
       </div>
+      <Counts ratings={ratings} month={visibleMonth}/>
+      <ArchiveSearch ratings={ratings} day={date=>{setBack(true);setPopover(null);select(date,false);requestAnimationFrame(()=>document.querySelector('.day-detail')?.scrollIntoView())}} open={popover==='search'} records={records} online={online} close={closePopover} choose={(entry,photo)=>{
+        setPopover(null);setBack(true);select(entry.date,false);
+        if(photo)onPhoto(entry);
+        else requestAnimationFrame(()=>{
+          const target=document.getElementById('record-'+entry.id);
+          target?.focus({preventScroll:true});
+          target?.scrollIntoView({block:'center'});
+        });
+      }}/>
+      {back&&<button className="textbtn" onClick={()=>setPopover('search')}>Back to search</button>}
       {recent.length > 0 && <div className="desktop recent">
         <h3>Recent days</h3>
         {recent.map(({ date, text }) => <button type="button" className="recent-row" key={date} onClick={() => select(date, false)}>

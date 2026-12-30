@@ -39,7 +39,7 @@ export default function Library({ initial, log, onClose, onEdit }: {
   const [removing, setRemoving] = useState(false);
   const photos = log.entries.filter(entry => photoURL(entry));
   const day = view.view === 'gallery' ? dayPhotos(photos.filter(e => e.date === view.date)) : [];
-  const selected = view.view === 'gallery' ? day.find(e => e.id === view.id) ?? day[0] : undefined;
+  const selected = view.view === 'gallery' ? day.find(e => e.id === view.id) : undefined;
   const index = selected ? day.indexOf(selected) : -1;
   const title = view.view === 'all' ? 'All photos' : view.view === 'trash' ? 'Trash' :
     view.view === 'gallery' ? dateLabel(view.date, shortDate) : 'Choose a version';

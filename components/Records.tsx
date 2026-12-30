@@ -88,7 +88,7 @@ export function Recaps({ entries, collapse, onPhoto, onEdit }: EditProps & {
 function Journal({ entry, collapse, onEdit }: EditProps & { entry: Entry; collapse: boolean | 'mobile' }) {
   const [expanded, setExpanded] = useState(false);
   const long = collapse && !!entry.text && (entry.text.length > 210 || entry.text.split('\n').length > 3);
-  return <article className="journal">
+  return <article tabIndex={-1} id={"record-"+entry.id} className="journal">
     <div className="section-head">
       <h3>Recap</h3>
       <button className="link" aria-label="Edit recap" onClick={() => onEdit(entry)}>Edit</button>
@@ -125,7 +125,7 @@ export function RecordLine({ entry, showDate, onEdit }: EditProps & { entry: Ent
     entry.currency ?? (entry.kind === 'money' || entry.kind === 'balance' ? 'Currency unknown' : null),
     entry.kind === 'workout' && 'Hevy',
   ].filter(Boolean).join(' · ');
-  return <div className="logline">
+  return <div tabIndex={-1} id={"record-"+entry.id} className="logline">
     <Icon size={21} aria-hidden="true" />
     <div className="logtext">
       <div className="record-text">

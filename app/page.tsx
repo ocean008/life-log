@@ -5,6 +5,8 @@ import {
   CalendarDays, ChevronDown, CloudAlert, CloudCheck, CloudOff,
   CloudUpload, NotebookText, Plus, Settings as SettingsIcon, Sun, Wallet,
 } from 'lucide-react';
+import {DayRatings} from '@/components/DayRatings';
+import {useRatings} from '@/lib/useRatings';
 import Calendar from '@/components/Calendar';
 import LogSheet from '@/components/LogSheet';
 import type { SheetState } from '@/components/LogSheet';
@@ -27,6 +29,7 @@ type Tab = (typeof tabs)[number]['label'];
 
 export default function LifeLog() {
   const log = useLog();
+  const ratingState=useRatings();
   const { entries, ready, pending, online, error, conflicts, save, refresh } = log;
   const [library, setLibrary] = useState<LibraryView | null>(null);
   function edit(entry: Entry) {
@@ -133,6 +136,7 @@ export default function LifeLog() {
                 }
               }} />
           </label>
+          <DayRatings day={today} state={ratingState}/>
           <Tiles onSelect={(kind) => openQuick(kind)} />
           {todayEntries.length ? <>
             <DailyLog onEdit={edit} entries={todayEntries} today />
@@ -140,14 +144,14 @@ export default function LifeLog() {
           </> : ready ? (
             <div className="blank">
               <img src="/harbour.svg" alt="" />
-              <h2>Nothing logged yet</h2>
+              <h2>{ratingState.ratings[today]?.rating?'Day rated':'Nothing logged yet'}</h2>
               <p>Tap a button above to start your day.</p>
             </div>
           ) : <p className="empty-day" role="status">Loading your log…</p>}
         </div>
       ) : page === 'Calendar' ? (
         <div className="cal-page">
-          <Calendar onPhotos={() => setLibrary({view:'all'})} today={today} selected={activeDate} records={records} onSelect={setSelectedDate} />
+          <Calendar ratings={ratingState.ratings} online={online} onPhoto={gallery} onPhotos={() => setLibrary({view:'all'})} today={today} selected={activeDate} records={records} onSelect={setSelectedDate} />
           <section className="day-detail" key={activeDate} aria-labelledby="day-heading">
             <div className="section-head">
               <h2 id="day-heading" aria-live="polite">{dateLabel(activeDate)}</h2>
@@ -155,6 +159,7 @@ export default function LifeLog() {
                 aria-label={`Add entry for ${dateLabel(activeDate)}`}
                 onClick={() => openSheet({ view: 'new', date: activeDate })}><Plus size={19} aria-hidden="true" /> Add</button>}
             </div>
+            {activeDate<=today&&<DayRatings day={activeDate} state={ratingState}/>}
             <div className="detail-body">
               {activeEntries.length ? <>
                 <Recaps entries={activeEntries} collapse="mobile"

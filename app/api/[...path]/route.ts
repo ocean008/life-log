@@ -1,3 +1,5 @@
+import {listRatings,updateRating} from '@/lib/day-store';
+import {searchArchive} from '@/lib/archive';
 import {applyChange,capture,ChangeConflict,listEntries,listEntriesWithTrash,meta,readPhoto,Problem,check,sydney,validDay} from '@/lib/store';
 import {configure,configured,forgetKey,syncHevy} from '@/lib/hevy';
 import {exportZip,filtered} from '@/lib/export';
@@ -38,6 +40,8 @@ async function route(req:Request,context:{params:Promise<{path:string[]}>}){
   const {path}=await context.params,endpoint=path.join('/');
   if(req.method==='POST'){
    const data=await body(req);
+   if(endpoint==='ratings'){const result=updateRating(data);return json(result,result.conflict?409:200)}
+   if(endpoint==='search')return json(await searchArchive(data));
    if(endpoint==='entries')return json({entry:await capture(data)});
    if(endpoint==='changes')return json(applyChange(data));
    if(endpoint==='hevy'){
@@ -47,6 +51,7 @@ async function route(req:Request,context:{params:Promise<{path:string[]}>}){
    }
   }else{
    const q=new URL(req.url).searchParams,from=q.get('from')||'',to=q.get('to')||'';
+   if(endpoint==='ratings')return json({ratings:listRatings()});
    if(endpoint==='entries'){
     check((!from||validDay(from))&&(!to||validDay(to))&&(!from||!to||from<=to),'Invalid dates');
     const search=q.get('q')?.trim().toLowerCase();
@@ -63,7 +68,7 @@ async function route(req:Request,context:{params:Promise<{path:string[]}>}){
    if(endpoint==='export'){
     const scope=q.get('scope')||'journal';
     const entries=filtered(scope,from,to);
-    return new Response(JSON.stringify({version:1,scope,entries},null,2),{headers:{...headers,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="life-log-'+scope+'-'+sydney()+'.json"'}});
+    return new Response(JSON.stringify({version:1,scope,entries,...(['journal','all'].includes(scope)?{ratings:listRatings(from||undefined,to||undefined,true)}:{})},null,2),{headers:{...headers,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="life-log-'+scope+'-'+sydney()+'.json"'}});
    }
    if(endpoint==='full')return new Response(new Uint8Array(exportZip()),{headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="life-log-'+sydney()+'.zip"'}});
   }

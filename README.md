@@ -8,10 +8,12 @@ A self-hosted journal for one person. Log lunch in a few seconds, add a photo la
 | :---: | :---: | :---: |
 | ![Quick logging and a short recap](docs/screenshots/today.png) | ![A day with a recap and three records](docs/screenshots/calendar.png) | ![Income, expenses and filters](docs/screenshots/money.png) |
 
-*All screenshots use fictional demo entries.*
+*These screenshots show an earlier version with fictional demo entries.*
 
 ## What you can do
 
+- **Rate your day.** Choose Good, Mid, Below average or Memorable. See colors and monthly counts in Calendar.
+- **[Search your archive](docs/search.md).** Find words in one entry or across a day. Filter by date, rating and category. Enable optional local text and photo matching for related results.
 - **Log independently.** Add an expense, meal, weight or recap without filling out a daily form. Calories are optional.
 - **Keep a photo diary.** Add multiple photos per day, choose a cover or browse the full gallery. Each new photo is compressed to a JPEG of at most 50,000 bytes. Keep your original images separately.
 - **Review money by currency.** Filter by date, currency or category. AUD, USD, THB and LAK totals stay separate.

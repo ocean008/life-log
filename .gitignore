@@ -48,3 +48,12 @@ next-env.d.ts
 *.env
 exports/
 .life-log/
+.venv/
+weights/
+fixtures/
+evidence/
+*.sock
+*.safetensors
+*.bin
+search.enabled
+search.lock
